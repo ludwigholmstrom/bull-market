@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Bull Market — A Pixel Trading Adventure</title>
+  <meta name="claude:search" content="Bull Market is a pixel-art browser game with a 16-bit SNES look and a different chiptune song for every place. Pick one of four traders (Frankie from China, Rosh from India, Matt from the USA or Ludwig from Sweden) and travel around a pixel map of New York State: trade stocks at the New York Stock Exchange (go long or short on 5 stocks and watch their prices move, hoping for a BULL MARKET), drink beer and play beer pong at the Llenroc fraternity at Cornell, or order bubble tea from JOHN at the Old Teahouse. Track your money and how drunk you are. A retro stock market and party game.">
+  <meta name="description" content="Bull Market — a retro pixel adventure across New York State: trade stocks, party at Llenroc, drink bubble tea at the Old Teahouse.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body data-screen="select">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- ============ stats bar: shown on every screen after you pick a trader ============ -->
+  <header class="topbar" id="topbar" hidden aria-label="Your stats">
+    <div class="tb-who"><canvas class="tb-face" id="tbFace" aria-hidden="true"></canvas><span class="tb-name" id="tbName"></span></div>
+    <div class="stat stat-money">
+      <canvas class="stat-icon" id="coinIcon" aria-hidden="true"></canvas>
+      <div class="stat-body"><span class="stat-l">MONEY</span><span class="stat-v" id="statMoney" aria-live="polite">$10,000</span></div>
+      <span class="pop-float" id="moneyFloat" aria-hidden="true"></span>
+    </div>
+    <div class="stat stat-drunk">
+      <canvas class="stat-icon" id="mugIcon" aria-hidden="true"></canvas>
+      <div class="stat-body">
+        <span class="stat-l">DRUNK <em id="drunkWord">SOBER</em></span>
+        <div class="meter" id="meter" role="meter" aria-label="Drunk meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      </div>
+      <span class="stat-v stat-pct" id="statDrunk">0%</span>
+      <span class="pop-float" id="drunkFloat" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <button class="sound" id="sound" type="button" aria-pressed="true" aria-label="Music on. Tap to mute.">
+    <span class="sound-icon" aria-hidden="true"><i></i><i></i><i></i></span><span class="sound-text">MUSIC</span>
+  </button>
+
+  <!-- ============ screen 1: choose your trader ============ -->
+  <main class="screen" id="screenSelect">
+    <header class="masthead">
+      <canvas class="bull" id="bullL" aria-hidden="true"></canvas>
+      <div class="titleblock">
+        <h1 class="title"><span class="t1">BULL</span> <span class="t2">MARKET</span></h1>
+        <p class="subtitle">CHOOSE YOUR TRADER</p>
+      </div>
+      <canvas class="bull" id="bullR" aria-hidden="true"></canvas>
+    </header>
+
+    <section class="cards" id="cards" role="group" aria-label="Choose your trader"></section>
+
+    <footer class="controls">
+      <button class="start" id="start" type="button" disabled>SELECT A TRADER</button>
+      <p class="hint" id="hint">
+        <span class="hint-touch">TAP A TRADER, THEN TAP START</span>
+        <span class="hint-keys">&larr; &rarr; OR 1-4 TO CHOOSE &middot; ENTER TO START</span>
+      </p>
+    </footer>
+  </main>
+
+  <!-- ============ screen 2: the map of New York State ============ -->
+  <main class="screen map" id="screenMap" hidden>
+    <header class="loc-head">
+      <button class="back" id="mapBack" type="button">&#9664; TRADERS</button>
+      <div class="loc-titles">
+        <h2 class="loc-title">NEW YORK STATE</h2>
+        <p class="loc-sub">WHERE TO, <span id="mapWho"></span>?</p>
+      </div>
+    </header>
+
+    <div class="map-wrap" id="mapWrap">
+      <canvas class="map-canvas" id="mapCanvas" aria-hidden="true"></canvas>
+      <div class="walker" id="walker" aria-hidden="true"><canvas id="walkerSprite"></canvas></div>
+    </div>
+    <p class="map-hint"><span class="hint-touch">TAP A BUILDING TO TRAVEL</span><span class="hint-keys">&larr; &rarr; PICK A PLACE &middot; ENTER TO GO</span></p>
+
+    <ul class="places" id="places"></ul>
+  </main>
+
+  <!-- ============ location 1: the New York Stock Exchange ============ -->
+  <main class="screen market" id="screenMarket" hidden>
+    <header class="market-head">
+      <button class="back" id="marketBack" type="button">&#9664; MAP</button>
+    </header>
+
+    <canvas class="loc-icon" id="nyseIcon" aria-hidden="true"></canvas>
+    <h2 class="market-title">NEW YORK STOCK EXCHANGE</h2>
+    <p class="market-sub">PICK <b>5</b> STOCKS &middot; GO LONG <i class="up">&#9650;</i> OR SHORT <i class="dn">&#9660;</i><br>GET <b>3 OR MORE</b> RIGHT FOR A BULL MARKET &mdash; AND CASH</p>
+
+    <nav class="chips" id="chips" aria-label="Filter by industry"></nav>
+    <section class="stocks" id="stocks" aria-label="Stocks"></section>
+    <p class="fine">JUST A GAME &mdash; NOT FINANCIAL ADVICE. ALL PRICES ARE MADE UP.</p>
+  </main>
+
+  <!-- your 5 picks + the trade button, pinned above the ticker -->
+  <aside class="tray" id="tray" hidden aria-label="Your portfolio">
+    <ol class="slots" id="slots"></ol>
+    <button class="start" id="trade" type="button" disabled>PICK 5 TO TRADE</button>
+  </aside>
+
+  <!-- the trade: 5 live price charts, then BULL or BEAR -->
+  <div class="result" id="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result-fx" id="resultFx" aria-hidden="true"></div>
+    <div class="result-panel">
+      <p class="result-status" id="resultStatus">THE MARKET IS MOVING&hellip;</p>
+      <p class="live" id="live" aria-live="polite">WINNING 0 / 5</p>
+      <div class="positions" id="positions"></div>
+      <div class="verdict" id="verdict" hidden>
+        <p class="chant" id="chant" aria-hidden="true"></p>
+        <div class="verdict-art">
+          <canvas class="sprite verdict-player" id="resultSprite" aria-hidden="true"></canvas>
+          <canvas class="verdict-beast" id="beast" aria-hidden="true"></canvas>
+        </div>
+        <h2 class="verdict-title" id="resultTitle"></h2>
+        <p class="verdict-sub" id="resultSub"></p>
+        <p class="payout" id="payout"></p>
+        <p class="record" id="record"></p>
+        <div class="verdict-btns">
+          <button class="start" id="again" type="button">&#9654; TRADE AGAIN</button>
+          <button class="ghost" id="resultMap" type="button">&#9664; BACK TO MAP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ location 2: Llenroc ============ -->
+  <main class="screen loc" id="screenLlenroc" hidden>
+    <header class="loc-head">
+      <button class="back" data-go="map" type="button">&#9664; MAP</button>
+      <div class="loc-titles">
+        <h2 class="loc-title">LLENROC</h2>
+        <p class="loc-sub">FRATERNITY &middot; CORNELL UNIVERSITY &middot; ITHACA, NY</p>
+      </div>
+    </header>
+    <div class="scene" id="sceneLl">
+      <canvas class="scene-bg" id="llBg" aria-hidden="true"></canvas>
+      <canvas class="actor" id="llPlayer" style="--x:36;--y:60" aria-hidden="true"></canvas>
+      <canvas class="actor" id="llChad" style="--x:140;--y:60" aria-hidden="true"></canvas>
+      <span class="nameplate" style="--x:140;--y:52">CHAD</span>
+      <canvas class="held" id="llCup" hidden aria-hidden="true"></canvas>
+    </div>
+    <div class="dialog" id="llDialog" role="status" aria-live="polite">
+      <span class="dialog-name"></span><p class="dialog-text"></p><span class="dialog-next" aria-hidden="true">&#9660;</span>
+    </div>
+    <div class="actions">
+      <button class="act" id="btnBeer" type="button"><canvas class="act-icon" id="beerIcon" aria-hidden="true"></canvas><span class="act-t">DRINK A BEER<small>+5% DRUNK</small></span></button>
+      <button class="act" id="btnPong" type="button"><canvas class="act-icon" id="pongIcon" aria-hidden="true"></canvas><span class="act-t">BEER PONG<small>PLAY A GAME vs CHAD</small></span></button>
+    </div>
+  </main>
+
+  <!-- beer pong mini-game -->
+  <div class="pong" id="pong" hidden role="dialog" aria-modal="true" aria-label="Beer pong">
+    <div class="pong-panel">
+      <div class="pong-top">
+        <div class="rack"><span class="rack-l">YOU</span><div class="cups" id="rackYou"></div></div>
+        <p class="pong-msg" id="pongMsg">&nbsp;</p>
+        <div class="rack"><span class="rack-l">CHAD</span><div class="cups" id="rackBro"></div></div>
+      </div>
+      <canvas class="pong-canvas" id="pongCanvas" aria-label="Beer pong table"></canvas>
+      <div class="pong-ctl">
+        <button class="start" id="pongThrow" type="button">AIM!</button>
+        <button class="ghost" id="pongQuit" type="button">LEAVE</button>
+      </div>
+      <p class="hint pong-hint"><span class="hint-touch">TAP THE BUTTON (OR THE TABLE) TO LOCK AIM, THEN AGAIN FOR POWER</span><span class="hint-keys">SPACE / ENTER: LOCK AIM, THEN LOCK POWER</span></p>
+      <div class="pong-end" id="pongEnd" hidden>
+        <h2 class="verdict-title" id="pongEndTitle"></h2>
+        <p class="verdict-sub" id="pongEndSub"></p>
+        <div class="verdict-btns">
+          <button class="start" id="pongAgain" type="button">&#9654; PLAY AGAIN</button>
+          <button class="ghost" id="pongDone" type="button">BACK TO THE PARTY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ location 3: the Old Teahouse ============ -->
+  <main class="screen loc tea" id="screenTea" hidden>
+    <header class="loc-head">
+      <button class="back" data-go="map" type="button">&#9664; MAP</button>
+      <div class="loc-titles">
+        <h2 class="loc-title">THE OLD TEAHOUSE</h2>
+        <p class="loc-sub">BUBBLE TEA &middot; CORNELL UNIVERSITY &middot; ITHACA, NY</p>
+      </div>
+    </header>
+    <div class="scene" id="sceneTea">
+      <canvas class="scene-bg" id="teaBg" aria-hidden="true"></canvas>
+      <canvas class="actor" id="teaJohn" style="--x:99;--y:33" aria-hidden="true"></canvas>
+      <canvas class="scene-bg scene-fg" id="teaFg" aria-hidden="true"></canvas>
+      <canvas class="actor" id="teaPlayer" style="--x:10;--y:62" aria-hidden="true"></canvas>
+      <span class="nameplate" style="--x:99;--y:26">JOHN</span>
+      <canvas class="served" id="teaServed" hidden aria-hidden="true"></canvas>
+      <div class="shout" id="teaShout" hidden aria-hidden="true">SOUR!!!</div>
+    </div>
+    <div class="dialog" id="teaDialog" role="status" aria-live="polite">
+      <span class="dialog-name"></span><p class="dialog-text"></p><span class="dialog-next" aria-hidden="true">&#9660;</span>
+    </div>
+    <div class="tea-menu" id="teaMenu" hidden></div>
+  </main>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <script src="music.js"></script>
+  <script src="sprites.js"></script>
+  <script src="art.js"></script>
+  <script src="stocks.js"></script>
+  <script src="main.js"></script>
+  <script src="game.js"></script>
+  <script src="market.js"></script>
+  <script src="llenroc.js"></script>
+  <script src="teahouse.js"></script>
+</body>
+</html>
