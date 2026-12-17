@@ -17,20 +17,20 @@
   Game.fitScene($('sceneTea'), 192);
 
   const DRINKS = [
-    { id: 'mango', name: 'MANGO MILK BLACK TEA', blurb: 'SWEET · CREAMY · EXTRA PEARLS',
+    { id: 'mango', name: 'MANGO MILK BLACK TEA', blurb: 'SWEET · CREAMY · EXTRA PEARLS', lbs: 3, price: 4.25,
       line: 'ONE MANGO MILK BLACK TEA, COMING RIGHT UP!',
       after: ["NICE CHOICE! THAT'S MY PERSONAL FAVORITE.", 'THE PEARLS ARE FRESH. I COOKED THEM THIS MORNING.', 'MANGO AND BLACK TEA. TRUST ME, IT WORKS.'] },
-    { id: 'blizzard', name: 'GREEN TEA BLIZZARD', blurb: 'ICY · MATCHA · WHIPPED CREAM',
+    { id: 'blizzard', name: 'GREEN TEA BLIZZARD', blurb: 'ICY · MATCHA · WHIPPED CREAM', lbs: 4, price: 5.75,
       line: 'ONE GREEN TEA BLIZZARD! HOLD ON TO YOUR BRAIN.',
       after: ['COLD, CREAMY, VERY MATCHA. PERFECT FOR ITHACA.', 'WATCH OUT FOR THE BRAIN FREEZE!', 'THAT ONE IS BASICALLY DESSERT. NO REGRETS.'] },
-    { id: 'starfruit', name: 'STARFRUIT', blurb: 'FRESH · TANGY · ???',
+    { id: 'starfruit', name: 'STARFRUIT', blurb: 'FRESH · TANGY · ???', lbs: 1, price: 4.25,
       line: 'STARFRUIT! BOLD. ONE COMING UP.', after: [] },
   ];
 
   let scene = null, blinkTimer = null, busy = false, epoch = 0, visited = false;
 
   const drawJohn = (mood, blink) => Sprites.drawCharacter(john, 'john', !!blink, mood);
-  const drawPlayer = (mood, blink) => Sprites.drawCharacter(player, State.char.id, !!blink, mood || (State.drunk >= 30 ? 'drunk' : undefined));
+  const drawPlayer = (mood, blink) => Game.paintPlayer(player, { mood, blink });
   function startBlink() {
     stopBlink();
     if (Game.reduceMotion) return;
@@ -47,15 +47,16 @@
     DRINKS.forEach((d) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tea-opt'; b.dataset.id = d.id;
-      b.innerHTML = '<canvas aria-hidden="true"></canvas><span class="tea-t"><b></b><small></small></span>';
+      b.innerHTML = '<canvas aria-hidden="true"></canvas><span class="tea-t"><b></b><small></small></span><span class="tea-price"></span>';
       b.querySelector('b').textContent = d.name;
       b.querySelector('small').textContent = d.blurb;
+      b.querySelector('.tea-price').textContent = Game.fmt2(d.price);
       Art.drawDrink(b.querySelector('canvas'), d.id);
       b.addEventListener('click', () => order(d));
       menu.appendChild(b);
     });
     const leave = document.createElement('button');
-    leave.type = 'button'; leave.className = 'ghost tea-leave'; leave.dataset.go = 'map';
+    leave.type = 'button'; leave.className = 'ghost tea-leave'; leave.dataset.go = 'ithaca';
     leave.innerHTML = '&#9664; LEAVE THE TEAHOUSE';
     menu.appendChild(leave);
     menu.hidden = false;
@@ -73,7 +74,6 @@
     },
     leave() { epoch++; if (scene) scene.stop(); stopBlink(); dialog.cancel(); busy = false; },
   });
-  window.addEventListener('bullmarket:stats', () => { if (Game.current() === 'teahouse' && !busy) drawPlayer(); });
 
   async function greet() {
     const me = epoch;
@@ -92,6 +92,10 @@
     if (busy) return;
     busy = true; menu.hidden = true;
     const me = epoch;
+    if (!Game.spend(d.price)) {                                // bubble tea is not free
+      await dialog.say('JOHN', `THAT'S ${Game.fmt2(d.price)}. ...YOU ONLY HAVE ${Game.fmt2(State.money)}. GO TRADE SOMETHING AND COME BACK!`, { wait: false }); if (me !== epoch) return;
+      busy = false; showMenu(); return;
+    }
     Music.sfx('select');
     await dialog.say('JOHN', d.line, { wait: false }); if (me !== epoch) return;
     await wait(Game.reduceMotion ? 0 : 600); if (me !== epoch) return;
@@ -103,8 +107,14 @@
 
     Music.sfx('sip');
     await wait(Game.reduceMotion ? 0 : 550); if (me !== epoch) return;
+    Game.addWeight(d.lbs);                                   // everything you eat or drink adds mass
 
-    if (d.id === 'starfruit') {
+    if (Game.isRobert()) {
+      // Robert's stomach cannot take ANY drink, not even bubble tea
+      if (d.id === 'starfruit') { drawJohn('shout'); shout.hidden = false; Music.sfx('sour'); await wait(Game.reduceMotion ? 300 : 900); shout.hidden = true; drawJohn(); }
+      await Game.squeal($('sceneTea'), player); if (me !== epoch) return;
+      await dialog.say('JOHN', pick(['WHOA! ARE YOU OKAY?! IT WAS JUST TEA!', 'OH NO. IS THAT NORMAL? SHOULD I CALL SOMEONE?', 'MAN, YOUR STOMACH REALLY HATES BUBBLE TEA.'])); if (me !== epoch) return;
+    } else if (d.id === 'starfruit') {
       // THE SOUR MOMENT
       drawPlayer('sour'); drawJohn('shout');
       shout.hidden = false; john.classList.add('shake'); player.classList.add('shake');

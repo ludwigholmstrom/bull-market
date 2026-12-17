@@ -125,7 +125,7 @@ body.has-hud[data-drunk="3"] .screen { animation: sway3 3.2s ease-in-out infinit
   box-shadow: -4px 0 0 0 var(--gold), 4px 0 0 0 var(--gold), 0 -4px 0 0 var(--gold), 0 4px 0 0 var(--gold), 0 12px 0 0 rgba(0, 0, 0, 0.4);
 }
 .scene-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.scene-fg { pointer-events: none; }
+.scene-fg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .actor {
   position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u));
   width: calc(24 * var(--u)); height: calc(34 * var(--u)); --px: var(--u);
@@ -322,4 +322,108 @@ body.has-hud[data-drunk="3"] .screen { animation: sway3 3.2s ease-in-out infinit
 }
 @media (prefers-reduced-motion: reduce) {
   body.has-hud .screen { animation: none !important; }
+}
+
+/* =====================================================================
+   v1.1 — weight stat, fat sprites, overlays, Kramer, locked card, more rooms
+   ===================================================================== */
+body:not([data-screen="select"]):not([data-screen="exchange"]) #bg { display: none; }
+
+/* ---------- weight stat + banners ---------- */
+.stat-weight .stat-v { color: #ff9ad8; }
+.meter-w { width: clamp(80px, 10vw, 150px); }
+.stat-lbs { min-width: 6.4ch; text-align: right; }
+.stat-weight.bump .stat-v { animation: bump 0.4s steps(3); }
+.pop-float.down { color: var(--red); } .pop-float.mass { color: #ff9ad8; } .pop-float.lean { color: #7fd0ff; }
+.tb-face { width: 48px; height: 48px; object-fit: contain; }
+.mass-banner {
+  position: fixed; z-index: 60; left: 50%; top: calc(var(--hud-h) + 14px); transform: translateX(-50%);
+  padding: 12px 18px 10px; font-size: clamp(10px, 2.2vw, 18px); letter-spacing: 2px; white-space: nowrap; pointer-events: none;
+  color: #fff; background: #d6409f; text-shadow: 2px 2px 0 #7a1058; box-shadow: 0 0 0 4px #000, 0 0 0 8px #ffb3e6;
+  animation: massIn 0.5s steps(5), blink 0.5s steps(1) 0.5s 3;
+}
+.mass-banner.lean { background: #2f8fd8; text-shadow: 2px 2px 0 #0e3f70; box-shadow: 0 0 0 4px #000, 0 0 0 8px #b9e3ff; }
+@keyframes massIn { from { transform: translateX(-50%) scale(2.2); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+.fx-overlay { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #000; text-align: center; padding: 24px; animation: fadeIn 0.6s steps(6); }
+.fx-big { margin: 0; font-size: clamp(16px, 4.4vw, 40px); line-height: 1.6; color: #fff; text-shadow: 4px 4px 0 #6b1a8a; }
+.fx-small { margin: 0; font-size: clamp(8px, 1.6vw, 13px); color: #b9b2ff; letter-spacing: 2px; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fx-bubble { position: absolute; z-index: 9; left: 50%; top: 14%; transform: translateX(-50%); max-width: 70%; text-align: center; padding: 9px 12px 8px; background: #fff; color: #1a1020; font-size: clamp(9px, calc(var(--u, 4px) * 2.2), 18px); line-height: 1.5; box-shadow: 0 0 0 3px #000; animation: bubbleUp 1.6s steps(8) forwards; pointer-events: none; }
+.fx-bubble.squeal { background: #ffe6ee; color: #c0123f; font-size: clamp(11px, calc(var(--u, 4px) * 3), 26px); }
+@keyframes bubbleUp { from { transform: translate(-50%, 10px); opacity: 0; } 15% { transform: translate(-50%, 0); opacity: 1; } 85% { opacity: 1; } to { transform: translate(-50%, -14px); opacity: 0; } }
+.actor.ascend { animation: ascend 3.2s steps(24) forwards; }
+@keyframes ascend { to { transform: translateY(calc(var(--u) * -60)); opacity: 0; } }
+
+/* ---------- fat sprites: wider canvases stay centred on the same spot ---------- */
+.actor { width: calc(24 * var(--u) * var(--wx, 1)); margin-left: calc(24 * var(--u) * (1 - var(--wx, 1)) / 2); }
+.walker canvas { width: calc(12 * var(--u) * var(--wx, 1)); }
+
+/* ---------- action buttons: any number of them ---------- */
+.actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.act-t b { font-weight: normal; }
+
+/* ---------- full-screen mini-game layer ---------- */
+.overlay { position: fixed; inset: 0; z-index: 45; overflow-y: auto; display: flex; background: rgba(5, 3, 14, 0.95); padding: calc(var(--hud-h) + 14px) 16px 56px; }
+.overlay-panel { position: relative; margin: auto; width: min(900px, 100%, calc((100dvh - var(--hud-h) - 250px) * 1.7778)); min-width: min(100%, 300px); display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.ov-canvas { width: 100%; height: auto; aspect-ratio: 192 / 108; image-rendering: pixelated; touch-action: none; box-shadow: -4px 0 0 0 var(--gold), 4px 0 0 0 var(--gold), 0 -4px 0 0 var(--gold), 0 4px 0 0 var(--gold), 0 12px 0 0 rgba(0, 0, 0, 0.4); }
+.ov-msg { margin: 0; width: 100%; text-align: center; font-size: clamp(8px, 1.6vw, 12px); line-height: 1.8; color: var(--gold); text-shadow: 2px 2px 0 #000; letter-spacing: 1px; min-height: 2.2em; }
+.ov-ctl { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.ov-end { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; background: rgba(5, 3, 14, 0.9); animation: pop 0.25s steps(3); padding: 16px; }
+
+/* ---------- title: five traders, one of them locked ---------- */
+.cards.five { grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(1320px, 100%); gap: clamp(14px, 1.8vw, 28px); }
+.card.locked { cursor: not-allowed; }
+.card.locked .sprite { filter: brightness(0) opacity(0.75); }
+.card.locked .plate { opacity: 0.8; }
+.lock-q { position: absolute; z-index: 3; left: 50%; top: 38%; transform: translate(-50%, -50%); font-size: 44px; color: var(--gold); text-shadow: 3px 3px 0 #000; animation: blink 1.2s steps(1) infinite; }
+.lock-hint { flex-basis: 100%; font-size: 7px; line-height: 1.9; color: #8d94d6; letter-spacing: 1px; }
+.tea-price { font-size: clamp(9px, 1.3vw, 12px); color: #7dffb0; letter-spacing: 1px; text-shadow: 2px 2px 0 #000; margin-left: auto; }
+.tea-opt .tea-price { margin-left: 0; }
+@media (max-width: 600px) and (orientation: portrait) { .tea-opt .tea-price { margin-left: auto; } }
+/* per-trader progress on the cards */
+.card .sprite { width: min(calc(24 * var(--px) * var(--wx, 1)), 86%); height: auto; }
+.stats { flex-basis: 100%; display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; padding: 7px 8px 6px; font-size: clamp(7px, 0.8vw, 10px); letter-spacing: 1px; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.st-money { color: #7dffb0; } .st-lbs { color: #ff9ad8; }
+.stats.fresh { justify-content: center; color: #8d94d6; }
+.card.dead { cursor: not-allowed; }
+.card.dead .stage { background: linear-gradient(180deg, #1a1e2c, #090a12); }
+.card.dead .sprite { filter: grayscale(1) brightness(0.75); opacity: 0.8; animation: bob 2.4s steps(2) infinite; }
+.card.dead .plate { opacity: 0.85; } .card.dead .name { color: #9aa0c0; text-decoration: line-through; }
+.dead-note { flex-basis: 100%; font-size: 7px; line-height: 1.9; color: #8d94d6; letter-spacing: 1px; }
+.reset-link.armed { color: #ff9aa8; text-decoration: none; background: rgba(255, 84, 104, 0.12); box-shadow: 0 0 0 2px #ff5468; }
+.reset-link.idle { opacity: 0.45; cursor: default; text-decoration: none; }
+.reset-link { margin-top: 22px; padding: 8px 10px; font-family: var(--font); font-size: 7px; letter-spacing: 1px; color: #6f76ad; background: none; border: 0; cursor: pointer; text-decoration: underline; }
+.reset-link:hover { color: #ff9aa8; }
+
+/* ---------- Kramer at the Exchange ---------- */
+.kramer { width: min(1180px, 100%); display: flex; align-items: flex-end; gap: 14px; margin: 4px 0 0; animation: pop 0.25s steps(3); }
+.kramer-sprite { --kpx: 3px; width: calc(24 * var(--kpx)); height: calc(34 * var(--kpx)); flex: none; animation: bob 0.9s steps(1) infinite; --px: var(--kpx); }
+.kramer-says { position: relative; margin: 0 0 calc(34 * 3px / 3); padding: 12px 14px 10px; font-size: clamp(9px, 1.5vw, 13px); line-height: 1.8; color: #1a1020; background: #fff; box-shadow: 0 0 0 3px #000; cursor: pointer; }
+.kramer-says::before { content: ''; position: absolute; left: -10px; bottom: 12px; border: 6px solid transparent; border-right: 8px solid #fff; border-left: 0; }
+.kramer-says small { display: block; margin-top: 6px; font-size: 7px; color: #7a6fa8; letter-spacing: 1px; }
+.verdict-kramer { margin: 0; max-width: 560px; font-size: clamp(8px, 1.5vw, 12px); line-height: 1.8; color: #ffd98a; letter-spacing: 1px; text-align: center; }
+
+/* ---------- top bar gets crowded: trim it as the screen narrows ---------- */
+@media (max-width: 1100px) { .tb-name { display: none; } .meter { width: clamp(80px, 11vw, 150px); } .meter-w { width: clamp(70px, 9vw, 120px); } }
+@media (max-width: 900px) { .cards.five { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; } .cards.five .card:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 10px); } .topbar { gap: 16px; } .stat-l em { display: none; } }
+@media (max-width: 600px) {
+  :root { --hud-h: 80px; }
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: auto auto; gap: 6px 12px; align-content: center; padding: 4px 62px 4px 10px; }
+  .tb-who { grid-row: 1 / 3; }
+  .tb-face { width: 34px; height: 44px; }
+  .stat-money { grid-column: 2; grid-row: 1; } .stat-drunk { grid-column: 3; grid-row: 1; } .stat-weight { grid-column: 2 / 4; grid-row: 2; }
+  .meter, .meter-w { width: 64px; }
+  .stat-lbs { min-width: 0; font-size: 10px; }
+  .mass-banner { font-size: 10px; padding: 9px 12px 8px; letter-spacing: 1px; }
+  .cards.five .card:last-child { width: calc(50% - 10px); }
+  .kramer { gap: 8px; } .kramer-sprite { --kpx: 2.2px; }
+  .overlay { padding-left: 10px; padding-right: 10px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .cards.five { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 100%; }
+  .cards.five .card:last-child { width: auto; grid-column: auto; }
+  .topbar { gap: 14px; }
+  .meter, .meter-w { width: 60px; }
+  .lock-hint { display: none; }
 }

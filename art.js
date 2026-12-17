@@ -244,11 +244,25 @@
   const CITIES = [[-78.88, 42.89], [-77.6, 43.16], [-76.15, 43.05], [-73.76, 42.65], [-75.9, 42.1], [-75.23, 43.1]];
 
   // pin positions (map pixels: the base-centre of each building)
+  // New York State map: just the Exchange and the Ithaca (Cornell) pin.
   const PINS = {
-    nyse:     { x: 137, y: 135 },
-    llenroc:  { x: 103, y: 74 },
-    teahouse: { x: 86,  y: 93 },
+    nyse:   { x: 137, y: 135 },
+    ithaca: { x: 84,  y: 91 },
   };
+  // The Ithaca / Cornell campus map (its own 192x152 screen) — base-centre of each pin.
+  const IPINS = {
+    market:   { x: 78,  y: 52 },
+    wegmans:  { x: 40,  y: 62 },
+    llenroc:  { x: 156, y: 52 },
+    libe:     { x: 116, y: 82 },
+    becker:   { x: 24,  y: 102 },
+    noyes:    { x: 60,  y: 112 },
+    teahouse: { x: 148, y: 118 },
+  };
+  // pin sprite sizes in art pixels (w x h); modules that register a pin set theirs
+  const PIN_SIZE = { nyse: [16, 16], ithaca: [14, 18], llenroc: [16, 14], teahouse: [16, 12], becker: [16, 14], market: [16, 12], wegmans: [16, 12], noyes: [16, 13], libe: [16, 14] };
+  // registries so other files (art2.js, scenes) can add pins / building cards / scenes
+  const REG = { pin: {}, building: {}, scene: {}, ithaca: null };
 
   const rgbCache = {};
   const rgb = (hex) => rgbCache[hex] || (rgbCache[hex] = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]);
@@ -330,7 +344,7 @@
       const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
       for (let i = 0; i <= n; i++) if (i % 4 < 2) { const x = Math.round(a.x + (b.x - a.x) * i / n), y = Math.round(a.y + (b.y - a.y) * i / n); set(x, y + 1, '#7a5a1a'); set(x, y, '#ffe28a'); }
     };
-    road(PINS.nyse, PINS.teahouse); road(PINS.nyse, PINS.llenroc); road(PINS.teahouse, PINS.llenroc);
+    road(PINS.nyse, PINS.ithaca);
     // compass
     const cx = 17, cy = 134;
     for (let i = -5; i <= 5; i++) { set(cx + i, cy, '#cfd8ff'); set(cx, cy + i, '#cfd8ff'); }
@@ -556,7 +570,8 @@
   };
 
   function runScene(bgCanvas, fgCanvas, name) {
-    const def = SCENES[name];
+    const def = SCENES[name] || REG.scene[name];
+    if (!def) throw new Error('Art.runScene: unknown scene ' + name);
     const mk = () => { const o = document.createElement('canvas'); o.width = SW; o.height = SH; return o; };
     bgCanvas.width = SW; bgCanvas.height = SH;
     const bgS = mk(); def.bgStatic(bgS.getContext('2d'));
@@ -611,11 +626,22 @@
 
   // ---------- public API ----------
   global.Art = {
-    SW, SH, PINS, MAP_W, MAP_H,
+    SW, SH, PINS, IPINS, PIN_SIZE, MAP_W, MAP_H,
     text: ctext, textWidth: textW, hash,
+    // ---- extension points for art2.js and the location modules ----
+    // helpers: R(ctx,x,y,w,h,col) rect · P(ctx,x,y,col) pixel · ctext(ctx,str,x,y,col) 3x5 font · gtext(grid,...) · hash(n) -> 0..1
+    h: { R, P, ctext, gtext, hash, SW, SH, archPx },
+    // def = { bgStatic(ctx), bgDyn?(ctx,t), fgStatic?(ctx), fgDyn?(ctx,t) } — 192x108 canvases; runScene(bg, fg, name) animates it
+    registerScene(name, def) { REG.scene[name] = def; },
+    // fn(id) -> colour grid (use Sprites.kit) for a 16-ish px map pin / a ~24-30px place-card icon
+    registerPin(id, fn) { REG.pin[id] = fn; },
+    registerBuilding(id, fn) { REG.building[id] = fn; },
+    // fn(canvas) -> { frame(t) } draws the 192x152 Ithaca campus map (uses Art.IPINS for where the pins go)
+    registerIthacaMap(fn) { REG.ithaca = fn; },
+    drawIthaca(canvas) { return REG.ithaca ? REG.ithaca(canvas) : drawMap(canvas); },
     drawMap,
-    drawPin(canvas, id) { paint(canvas, pinGrid(id)); },
-    drawBuilding(canvas, id) { paint(canvas, id === 'nyse' ? nyseGrid() : id === 'llenroc' ? llenrocGrid() : teaGrid()); },
+    drawPin(canvas, id) { paint(canvas, REG.pin[id] ? REG.pin[id](id) : pinGrid(id)); },
+    drawBuilding(canvas, id) { paint(canvas, REG.building[id] ? REG.building[id](id) : id === 'nyse' ? nyseGrid() : id === 'llenroc' ? llenrocGrid() : teaGrid()); },
     drawDrink(canvas, id) { paint(canvas, drinkGrid(id)); },
     drawCup(canvas, kind) { paint(canvas, soloGrid(kind === 'beer')); },
     drawMug(canvas) { paint(canvas, mugGrid()); },

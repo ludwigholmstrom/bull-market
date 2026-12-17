@@ -165,8 +165,51 @@
     render();
   }
 
+  // ---------------------------------------------------------------
+  // Kramer — also on the floor, betting his own money, and very sure
+  // about it. Tap his speech bubble for another tip.
+  // ---------------------------------------------------------------
+  const kramerEl = $('kramer'), kramerSays = $('kramerSays');
+  // three "it's a lock" tips, then a pile of other Kramer / Seinfeld-isms
+  const KRAMER_TIPS = [
+    (n) => `IT'S A LOCK, ${n}! IT'S A LOCK!`,
+    (n) => `GIDDYUP, ${n}! I'M PUTTING THE WHOLE KITCHEN TABLE ON ${hotTicker()}. IT'S A LOCK!`,
+    (n) => `LISTEN, ${n}. LITTLE BUDDY. ${hotTicker()}. IT'S A LOCK.`,
+    (n) => `I'M OUT THERE, ${n}, AND I'M LOVING EVERY MINUTE OF IT! THE EXCHANGE FLOOR IS BASICALLY A SITCOM SET!`,
+    (n) => `I PUT EVERYTHING INTO VANDELAY INDUSTRIES, ${n}. IMPORT-EXPORT. LATEX, MOSTLY. DON'T ASK.`,
+    (n) => `A BEAR MARKET IS LIKE THE SOUP NAZI, ${n}. DO IT WRONG AND IT'S "NO SOUP FOR YOU!"`,
+    (n) => `THESE CHARTS ARE MAKING ME THIRSTY, ${n}. SOMEBODY GET ME A BAG OF PRETZELS.`,
+    (n) => `YADA YADA YADA, ${n}. YOU BUY, YOU HOLD, YADA YADA YADA, YOU'RE RICH.`,
+    (n) => `${n}, THE DIP IS FIRST ON MY LIST OF GRIEVANCES. WE'LL AIR THEM AT FESTIVUS. AROUND THE POLE.`,
+    (n) => `BANIA SAYS ${hotTicker()} IS "A HELLUVA STOCK". HE SAYS THAT ABOUT EVERYTHING, ${n}.`,
+    (n) => `I'M FUNDING MY COFFEE TABLE BOOK ABOUT COFFEE TABLES WITH THIS ONE, ${n}. IT'S GONNA BE HUGE.`,
+    (n) => `JERRY SAYS I'M NOT ALLOWED NEAR A TICKER TAPE, ${n}. JERRY DOESN'T OWN A TICKER TAPE.`,
+    (n) => `HEY ${n}, I TOLD NEWMAN ABOUT ${hotTicker()}. HE'S IN. NEWMAN!`,
+  ];
+  const LOCK_TIPS = 3;                                     // the first three: used when you walk in
+  let tipIdx = 0;
+  function hotTicker() { const s = Stocks.STOCKS; return s[Math.floor(Math.random() * s.length)].ticker; }
+  function kramerSay(fn) {
+    kramerSays.innerHTML = '';
+    kramerSays.append(fn(Game.state.char.name));
+    const hint = document.createElement('small'); hint.textContent = 'KRAMER · TAP FOR ANOTHER TIP'; kramerSays.append(hint);
+  }
+  function showKramer() {
+    kramerEl.hidden = false;
+    Game.paintChar($('kramerSprite'), 'kramer', false, 'cheer');
+    tipIdx = Math.floor(Math.random() * LOCK_TIPS);        // he always greets you with "it's a lock"
+    kramerSay(KRAMER_TIPS[tipIdx]);
+    kramerEl.style.animation = 'none'; void kramerEl.offsetWidth; kramerEl.style.animation = '';
+    Music.sfx('kramer');
+  }
+  kramerSays.addEventListener('click', () => {
+    // tap for another tip: a random different one (so the "lock" lines are only 3 of 13)
+    let next; do { next = Math.floor(Math.random() * KRAMER_TIPS.length); } while (next === tipIdx);
+    tipIdx = next; kramerSay(KRAMER_TIPS[tipIdx]); Music.sfx('talk', 0.6);
+  });
+
   Game.register('exchange', {
-    enter() { resetPicks(); closeResult(); tray.hidden = false; },
+    enter() { resetPicks(); closeResult(); tray.hidden = false; showKramer(); },
     leave() { runId++; running = false; closeResult(); tray.hidden = true; },
   });
   $('marketBack').addEventListener('click', () => { Music.sfx('drop'); Game.go('map'); });
@@ -347,7 +390,13 @@
     if (bull) record.wins++; else record.losses++;
     try { localStorage.setItem('bullmarket.record', JSON.stringify(record)); } catch (e) { /* ignore */ }
 
-    Sprites.drawCharacter($('resultSprite'), Game.state.char.id, false, bull ? 'yum' : (Game.state.drunk >= 30 ? 'drunk' : undefined));
+    Game.paintPlayer($('resultSprite'), { mood: bull ? 'yum' : undefined });
+    // Kramer weighs in on the result
+    let kv = $('verdictKramer');
+    if (!kv) { kv = document.createElement('p'); kv.id = 'verdictKramer'; kv.className = 'verdict-kramer'; $('record').after(kv); }
+    kv.textContent = bull
+      ? `KRAMER: "GIDDYUP! I TOLD YOU, ${name}. I TOLD YOU IT WAS A LOCK!"`
+      : `KRAMER: "...HUH. THAT'S NEVER HAPPENED BEFORE. (IT HAS, ACTUALLY.)"`;
     bull ? Sprites.drawBull($('beast')) : Sprites.drawBear($('beast'));
     $('resultTitle').textContent = bull ? 'BULL MARKET!' : 'BEAR MARKET…';
     $('resultSub').textContent = bull ? `YOU WIN, ${name}!  ${rights} / ${MAX_PICKS} RIGHT` : `${rights} / ${MAX_PICKS} RIGHT — YOU NEEDED ${NEED_RIGHT}.`;

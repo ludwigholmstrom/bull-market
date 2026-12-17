@@ -8,13 +8,17 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Bull Market — A Pixel Trading Adventure</title>
-  <meta name="claude:search" content="Bull Market is a pixel-art browser game with a 16-bit SNES look and a different chiptune song for every place. Pick one of four traders (Frankie from China, Rosh from India, Matt from the USA or Ludwig from Sweden) and travel around a pixel map of New York State: trade stocks at the New York Stock Exchange (go long or short on 5 stocks and watch their prices move, hoping for a BULL MARKET), drink beer and play beer pong at the Llenroc fraternity at Cornell, or order bubble tea from JOHN at the Old Teahouse. Track your money and how drunk you are. A retro stock market and party game.">
-  <meta name="description" content="Bull Market — a retro pixel adventure across New York State: trade stocks, party at Llenroc, drink bubble tea at the Old Teahouse.">
+  <meta name="claude:search" content="Bull Market is a pixel-art browser game with a 16-bit SNES look and a different chiptune song for every place. Pick one of four traders (Frankie from Hong Kong, Rosh from India, Matt from the USA or Ludwig from Sweden, plus a secret fifth) and travel around pixel-art New York State: trade stocks at the New York Stock Exchange (hoping for a BULL MARKET), then head to Ithaca and Cornell: beer, beer pong and drunk kart at Llenroc, bubble tea at the Old Teahouse, house dinner and Flush at Carl Becker House, the farmers market, Wegmans subs, the Noyes gym and basketball court, and sledding down Libe Slope. Track your money, how drunk you are and your weight. A retro stock market and party game.">
+  <meta name="description" content="Bull Market v1.1 — a retro pixel adventure across New York State: trade stocks, party at Llenroc, eat at Wegmans, lift at Noyes, sled down Libe Slope.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="becker.css">
+  <link rel="stylesheet" href="shops.css">
+  <link rel="stylesheet" href="sports.css">
+  <link rel="stylesheet" href="llenroc2.css">
 </head>
 <body data-screen="select">
   <canvas id="bg" aria-hidden="true"></canvas>
@@ -37,7 +41,18 @@
       <span class="stat-v stat-pct" id="statDrunk">0%</span>
       <span class="pop-float" id="drunkFloat" aria-hidden="true"></span>
     </div>
+    <div class="stat stat-weight">
+      <canvas class="stat-icon" id="scaleIcon" aria-hidden="true"></canvas>
+      <div class="stat-body">
+        <span class="stat-l">WEIGHT <em id="weightWord">FIT</em></span>
+        <div class="meter meter-w" id="wMeter" role="meter" aria-label="Weight" aria-valuemin="100" aria-valuemax="500" aria-valuenow="165"></div>
+      </div>
+      <span class="stat-v stat-lbs" id="statWeight">165 LBS</span>
+      <span class="pop-float" id="weightFloat" aria-hidden="true"></span>
+    </div>
   </header>
+  <div class="mass-banner" id="massBanner" hidden aria-live="polite"></div>
+  <div class="fx-overlay" id="fxOverlay" hidden></div>
 
   <button class="sound" id="sound" type="button" aria-pressed="true" aria-label="Music on. Tap to mute.">
     <span class="sound-icon" aria-hidden="true"><i></i><i></i><i></i></span><span class="sound-text">MUSIC</span>
@@ -60,35 +75,24 @@
       <button class="start" id="start" type="button" disabled>SELECT A TRADER</button>
       <p class="hint" id="hint">
         <span class="hint-touch">TAP A TRADER, THEN TAP START</span>
-        <span class="hint-keys">&larr; &rarr; OR 1-4 TO CHOOSE &middot; ENTER TO START</span>
+        <span class="hint-keys">&larr; &rarr; OR 1-5 TO CHOOSE &middot; ENTER TO START</span>
       </p>
+      <button class="reset-link" id="resetProgress" type="button" hidden>RESET PROGRESS</button>
     </footer>
   </main>
 
-  <!-- ============ screen 2: the map of New York State ============ -->
-  <main class="screen map" id="screenMap" hidden>
-    <header class="loc-head">
-      <button class="back" id="mapBack" type="button">&#9664; TRADERS</button>
-      <div class="loc-titles">
-        <h2 class="loc-title">NEW YORK STATE</h2>
-        <p class="loc-sub">WHERE TO, <span id="mapWho"></span>?</p>
-      </div>
-    </header>
-
-    <div class="map-wrap" id="mapWrap">
-      <canvas class="map-canvas" id="mapCanvas" aria-hidden="true"></canvas>
-      <div class="walker" id="walker" aria-hidden="true"><canvas id="walkerSprite"></canvas></div>
-    </div>
-    <p class="map-hint"><span class="hint-touch">TAP A BUILDING TO TRAVEL</span><span class="hint-keys">&larr; &rarr; PICK A PLACE &middot; ENTER TO GO</span></p>
-
-    <ul class="places" id="places"></ul>
-  </main>
+  <!-- screens 2 and 3 (the New York State map and the Ithaca map) are built by game.js -->
 
   <!-- ============ location 1: the New York Stock Exchange ============ -->
   <main class="screen market" id="screenMarket" hidden>
     <header class="market-head">
       <button class="back" id="marketBack" type="button">&#9664; MAP</button>
     </header>
+    <!-- Kramer, who is also betting his money (see market.js) -->
+    <aside class="kramer" id="kramer" hidden aria-live="polite">
+      <canvas class="kramer-sprite" id="kramerSprite" aria-hidden="true"></canvas>
+      <p class="kramer-says" id="kramerSays"></p>
+    </aside>
 
     <canvas class="loc-icon" id="nyseIcon" aria-hidden="true"></canvas>
     <h2 class="market-title">NEW YORK STOCK EXCHANGE</h2>
@@ -106,7 +110,7 @@
   </aside>
 
   <!-- the trade: 5 live price charts, then BULL or BEAR -->
-  <div class="result" id="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="result" id="result" hidden data-overlay role="dialog" aria-modal="true" aria-labelledby="resultTitle">
     <div class="result-fx" id="resultFx" aria-hidden="true"></div>
     <div class="result-panel">
       <p class="result-status" id="resultStatus">THE MARKET IS MOVING&hellip;</p>
@@ -133,7 +137,7 @@
   <!-- ============ location 2: Llenroc ============ -->
   <main class="screen loc" id="screenLlenroc" hidden>
     <header class="loc-head">
-      <button class="back" data-go="map" type="button">&#9664; MAP</button>
+      <button class="back" data-go="ithaca" type="button">&#9664; ITHACA</button>
       <div class="loc-titles">
         <h2 class="loc-title">LLENROC</h2>
         <p class="loc-sub">FRATERNITY &middot; CORNELL UNIVERSITY &middot; ITHACA, NY</p>
@@ -141,10 +145,12 @@
     </header>
     <div class="scene" id="sceneLl">
       <canvas class="scene-bg" id="llBg" aria-hidden="true"></canvas>
+      <canvas class="scene-bg ll-stairs" id="llStairs" aria-hidden="true"></canvas>
       <canvas class="actor" id="llPlayer" style="--x:36;--y:60" aria-hidden="true"></canvas>
       <canvas class="actor" id="llChad" style="--x:140;--y:60" aria-hidden="true"></canvas>
-      <span class="nameplate" style="--x:140;--y:52">CHAD</span>
+      <span class="nameplate" id="llChadPlate" style="--x:140;--y:52">CHAD</span>
       <canvas class="held" id="llCup" hidden aria-hidden="true"></canvas>
+      <div class="ll-fade" id="llFade" aria-hidden="true"></div>
     </div>
     <div class="dialog" id="llDialog" role="status" aria-live="polite">
       <span class="dialog-name"></span><p class="dialog-text"></p><span class="dialog-next" aria-hidden="true">&#9660;</span>
@@ -152,11 +158,18 @@
     <div class="actions">
       <button class="act" id="btnBeer" type="button"><canvas class="act-icon" id="beerIcon" aria-hidden="true"></canvas><span class="act-t">DRINK A BEER<small>+5% DRUNK</small></span></button>
       <button class="act" id="btnPong" type="button"><canvas class="act-icon" id="pongIcon" aria-hidden="true"></canvas><span class="act-t">BEER PONG<small>PLAY A GAME vs CHAD</small></span></button>
+      <button class="act" id="btnUp" type="button"><canvas class="act-icon" id="upIcon" aria-hidden="true"></canvas><span class="act-t">GO UPSTAIRS<small>THE DEN &middot; DRUNK KART</small></span></button>
+      <button class="act" id="btnKart" type="button" hidden><canvas class="act-icon" id="kartIcon" aria-hidden="true"></canvas><span class="act-t">PLAY DRUNK KART<small>3 LAPS &middot; CHUG BETWEEN LAPS</small></span></button>
+      <button class="act" id="btnDown" type="button" hidden><canvas class="act-icon" id="downIcon" aria-hidden="true"></canvas><span class="act-t">GO DOWNSTAIRS<small>BACK TO THE PARTY</small></span></button>
+    </div>
+    <div class="actions ll-confirm" id="llConfirm" hidden>
+      <button class="act" id="btnYes" type="button"><span class="act-t">DRINK ANYWAY<small>WHAT COULD GO WRONG</small></span></button>
+      <button class="act" id="btnNo" type="button"><span class="act-t">NEVERMIND<small>STAY ALIVE</small></span></button>
     </div>
   </main>
 
   <!-- beer pong mini-game -->
-  <div class="pong" id="pong" hidden role="dialog" aria-modal="true" aria-label="Beer pong">
+  <div class="pong" id="pong" hidden data-overlay role="dialog" aria-modal="true" aria-label="Beer pong">
     <div class="pong-panel">
       <div class="pong-top">
         <div class="rack"><span class="rack-l">YOU</span><div class="cups" id="rackYou"></div></div>
@@ -183,7 +196,7 @@
   <!-- ============ location 3: the Old Teahouse ============ -->
   <main class="screen loc tea" id="screenTea" hidden>
     <header class="loc-head">
-      <button class="back" data-go="map" type="button">&#9664; MAP</button>
+      <button class="back" data-go="ithaca" type="button">&#9664; ITHACA</button>
       <div class="loc-titles">
         <h2 class="loc-title">THE OLD TEAHOUSE</h2>
         <p class="loc-sub">BUBBLE TEA &middot; CORNELL UNIVERSITY &middot; ITHACA, NY</p>
@@ -211,11 +224,19 @@
   <script src="music.js"></script>
   <script src="sprites.js"></script>
   <script src="art.js"></script>
+  <script src="art2.js"></script>
   <script src="stocks.js"></script>
   <script src="main.js"></script>
   <script src="game.js"></script>
   <script src="market.js"></script>
   <script src="llenroc.js"></script>
   <script src="teahouse.js"></script>
+  <script src="becker.js"></script>
+  <script src="farmers.js"></script>
+  <script src="wegmans.js"></script>
+  <script src="noyes.js"></script>
+  <script src="libe.js"></script>
+  <script src="kart.js"></script>
+  <script src="bathroom.js"></script>
 </body>
 </html>

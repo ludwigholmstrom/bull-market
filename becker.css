@@ -1,0 +1,68 @@
+/* becker.css — Carl Becker House (v1.1). Everything is scoped to #screen_becker or prefixed bk-. */
+
+#screen_becker { --accent: #e8a24a; }
+#screen_becker .scene-fg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+#screen_becker .scene-bg { image-rendering: pixelated; }
+#screen_becker .actor { image-rendering: pixelated; }
+
+/* chewing at dinner: tiny rapid nod */
+.actor.bk-chew { animation: bkChew 0.17s steps(1) infinite; }
+@keyframes bkChew { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * 1.2)); } }
+/* whoever is talking hops once */
+.actor.bk-talk { animation: bkHop 0.32s steps(3) 1; }
+@keyframes bkHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -2)); } }
+
+/* whose turn it is in Flush */
+.nameplate.bk-turn { background: #ffd23f; color: #1a1020; box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff4b0; animation: bkTurn 0.5s steps(1) infinite; }
+@keyframes bkTurn { 50% { transform: translateX(-50%) translateY(calc(var(--u) * -1)); } }
+
+/* the big drawn card */
+.bk-card {
+  position: absolute; z-index: 8; left: 50%; top: 55%; width: calc(26 * var(--u) * 1.05); height: auto; aspect-ratio: 26 / 36;
+  transform: translateX(-50%) rotate(-3deg); image-rendering: pixelated; filter: drop-shadow(calc(var(--u) * 1) calc(var(--u) * 1.4) 0 rgba(0, 0, 0, 0.55));
+  animation: bkDeal 0.35s steps(5) 1; pointer-events: none;
+}
+.bk-card.big { animation: bkDeal 0.35s steps(5) 1, bkSeven 0.4s steps(1) 0.35s infinite; }
+@keyframes bkDeal { from { transform: translate(-50%, -90%) rotate(-30deg) scale(0.5); opacity: 0; } to { transform: translateX(-50%) rotate(-3deg) scale(1); opacity: 1; } }
+@keyframes bkSeven { 0%, 100% { transform: translateX(-50%) rotate(-3deg) scale(1); } 50% { transform: translateX(-50%) rotate(3deg) scale(1.1); } }
+
+.bk-flushbanner {
+  position: absolute; z-index: 10; left: 50%; top: 36%; transform: translate(-50%, -50%);
+  font-size: clamp(18px, calc(var(--u) * 7), 56px); color: #8fd0ff; text-shadow: 3px 3px 0 #0b2a5a, -2px -2px 0 #fff; letter-spacing: 3px; white-space: nowrap;
+  animation: bkFlush 1.3s steps(10) 1 forwards; pointer-events: none;
+}
+@keyframes bkFlush { 0% { transform: translate(-50%, -50%) scale(2.4) rotate(-8deg); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(-50%, -80%) scale(1); opacity: 0; } }
+
+/* Flush status chips: cards drawn (pips) + running gulp total, under each seat */
+.bk-chip {
+  position: absolute; z-index: 6; top: 87%; transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 1.5); background: rgba(7, 10, 28, 0.9); color: #fff; box-shadow: 0 0 0 2px #000;
+  font-size: clamp(6px, calc(var(--u) * 2.6), 14px); letter-spacing: 1px; white-space: nowrap; pointer-events: none; line-height: 1;
+}
+.bk-chip .pips { display: flex; gap: calc(var(--u) * 0.7); }
+.bk-chip .pips i { display: block; width: calc(var(--u) * 1.7); height: calc(var(--u) * 2.6); background: #3a3f6a; }
+.bk-chip .pips i.on { background: #ffd23f; }
+.bk-chip b { font-weight: normal; color: #8fd0ff; min-width: 2ch; text-align: right; }
+.bk-chip.done { background: #14502f; color: #c8ffd8; }
+.bk-chip.done b { color: #c8ffd8; }
+.bk-chip.left { background: #4a1a1a; color: #ffb0b0; }
+.bk-chip.left b { color: #ffb0b0; }
+.bk-chip.left .pips { display: none; }
+
+/* Robert joins the crew */
+.bk-pop {
+  position: absolute; z-index: 10; left: 50%; top: 40%; transform: translate(-50%, -50%); width: 78%; text-align: center;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 10px 10px; background: #0b1030; color: #ffe9a8;
+  box-shadow: 0 0 0 3px #000, 0 0 0 6px #ffd23f, 0 0 0 9px #000; animation: bkPop 0.4s steps(6) 1;
+}
+.bk-pop b { font-size: clamp(9px, calc(var(--u) * 2.7), 20px); line-height: 1.5; letter-spacing: 1px; }
+.bk-pop small { font-size: clamp(6px, calc(var(--u) * 1.8), 12px); color: #9ad0ff; letter-spacing: 1px; }
+@keyframes bkPop { from { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+
+@media (max-width: 600px) {
+  .bk-card { top: 54%; width: calc(26 * var(--u) * 1.2); }
+  .bk-pop { width: 88%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .actor.bk-chew, .actor.bk-talk, .nameplate.bk-turn, .bk-chip, .bk-card, .bk-card.big, .bk-flushbanner, .bk-pop { animation: none; }
+}

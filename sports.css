@@ -1,0 +1,83 @@
+/* =====================================================================
+   Bull Market v1.1 — Noyes (lifting + basketball) and Libe Slope (sledding)
+   All classes are prefixed sp-. They build on .overlay / .ov-* from game.css.
+   ===================================================================== */
+
+.sp-panel { gap: 12px; }
+.sp-panel [hidden], .sp-end[hidden], .sp-main[hidden] { display: none !important; }
+
+.sp-msg { min-height: 2.2em; padding: 0 4px; }
+
+.sp-canvas {
+  cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  touch-action: none; image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.sp-canvas:focus { outline: none; }
+
+.sp-ctl { width: 100%; align-items: center; justify-content: center; gap: 18px; }
+.sp-main { min-width: 200px; }
+.sp-main:disabled { cursor: default; }
+
+/* steering pads (sledding): only where there is a finger */
+.sp-pad {
+  display: none; align-items: center; justify-content: center; flex: 1 1 0; max-width: 150px; min-width: 76px; height: 64px;
+  font-family: var(--font); font-size: 26px; line-height: 1; color: #06210f; background: var(--gold, #ffd23f); border: 0; cursor: pointer;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+  box-shadow:
+    -4px 0 0 0 #3a2a00, 4px 0 0 0 #3a2a00, 0 -4px 0 0 #3a2a00, 0 4px 0 0 #3a2a00,
+    inset 0 -6px 0 0 #d6a800, inset 0 6px 0 0 #fff0a8,
+    0 10px 0 0 rgba(0, 0, 0, 0.35);
+}
+.sp-pad:active { transform: translateY(4px); background: #ffe27a; }
+.sp-pad:focus-visible { outline: 4px dashed #fff; outline-offset: 6px; }
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
+  .sp-pad { display: flex; }
+  .sp-main { min-width: 120px; }
+}
+
+.sp-hint { margin: 0; text-align: center; max-width: 100%; }
+
+/* end panel: sits over the whole overlay panel, like the beer-pong verdict */
+.sp-end { gap: 14px; }
+.sp-end-t { margin: 0; font-size: clamp(16px, 4.2vw, 34px); line-height: 1.25; color: var(--gold, #ffd23f); text-shadow: 3px 3px 0 #7a4a00, 5px 5px 0 #000; letter-spacing: 1px; }
+.sp-end-s { margin: 0; max-width: 560px; line-height: 1.8; }
+.sp-end-l { white-space: pre-line; }
+
+/* little props in the room scenes (dumbbells, cardboard boxes, balls) positioned in art pixels like .actor */
+.sp-prop {
+  position: absolute; z-index: 5; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges;
+  left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u));
+}
+.sp-end-l { margin: 0; max-width: 520px; font-size: clamp(8px, 1.5vw, 12px); line-height: 1.9; color: #ffd98a; letter-spacing: 1px; }
+.sp-end .verdict-btns { margin-top: 4px; }
+
+/* a little more room under the canvas on short screens */
+#overlay_lift, #overlay_hoops, #overlay_sled { padding-bottom: 28px; }
+
+@media (max-width: 600px) {
+  #overlay_lift, #overlay_hoops, #overlay_sled { padding-left: 10px; padding-right: 10px; padding-bottom: 20px; }
+  .sp-panel { width: 100%; gap: 10px; }
+  .sp-ctl { gap: 12px; }
+  .sp-main, .sp-ctl .ghost { padding-left: 14px; padding-right: 14px; }
+  .sp-end { gap: 12px; padding: 12px; }
+  .sp-end .verdict-btns { gap: 14px; }
+}
+
+/* phones on their side: the canvas is the star, trim everything around it */
+@media (orientation: landscape) and (max-height: 520px) {
+  #overlay_lift, #overlay_hoops, #overlay_sled { padding-top: calc(var(--hud-h) + 6px); padding-bottom: 10px; }
+  .sp-panel { width: min(100%, calc((100dvh - var(--hud-h) - 128px) * 1.7778)); gap: 6px; }
+  .sp-msg { min-height: 1.6em; font-size: 8px; line-height: 1.5; }
+  .sp-hint { display: none; }
+  .sp-ctl { gap: 12px; }
+  .sp-ctl .start, .sp-ctl .ghost { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+  .sp-pad { height: 46px; }
+  .sp-end { gap: 8px; }
+  .sp-end-t { font-size: clamp(14px, 4vw, 22px); }
+  .sp-end .verdict-btns { gap: 12px; margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-end { animation: none; }
+}
