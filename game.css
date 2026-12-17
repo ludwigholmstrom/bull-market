@@ -381,6 +381,25 @@ body:not([data-screen="select"]):not([data-screen="exchange"]) #bg { display: no
 .tea-price { font-size: clamp(9px, 1.3vw, 12px); color: #7dffb0; letter-spacing: 1px; text-shadow: 2px 2px 0 #000; margin-left: auto; }
 .tea-opt .tea-price { margin-left: 0; }
 @media (max-width: 600px) and (orientation: portrait) { .tea-opt .tea-price { margin-left: auto; } }
+/* cards: same height, and a plate that lays out the same for every trader (flag + name on one row, stats below) */
+.cards { align-items: stretch; }
+.card { display: flex; flex-direction: column; }
+.card .stage { flex: none; }
+.card .plate { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; column-gap: clamp(8px, 1vw, 14px); row-gap: 10px; }
+.card .plate .flag { width: clamp(44px, 4.6vw, 78px); height: auto; aspect-ratio: 3 / 2; }
+.card .plate .who { gap: 8px; }
+.card .plate .who:first-child { grid-column: 1 / -1; }          /* no flag (locked / memorial card) */
+.card .plate .stats, .card .plate .lock-hint, .card .plate .dead-note { grid-column: 1 / -1; }
+/* narrow cards (smaller windows): stack the plate (flag, then name, then stats) so nothing wraps mid-word */
+.card { container: card / inline-size; }
+@container card (max-width: 215px) {
+  .card .plate { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding: 10px 10px 12px; }
+  .card .plate .flag { width: 42px; }
+  .card .plate .name { font-size: 12px; }
+  .card .plate .country { font-size: 7px; letter-spacing: 1px; white-space: nowrap; }
+  .card .plate .stats { font-size: 7px; letter-spacing: 0; padding: 6px 6px 5px; }
+  .card .plate .who:first-child { grid-column: auto; }
+}
 /* per-trader progress on the cards */
 .card .sprite { width: min(calc(24 * var(--px) * var(--wx, 1)), 86%); height: auto; }
 .stats { flex-basis: 100%; display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; padding: 7px 8px 6px; font-size: clamp(7px, 0.8vw, 10px); letter-spacing: 1px; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08); }
